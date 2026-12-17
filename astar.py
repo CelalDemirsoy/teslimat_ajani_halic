@@ -55,7 +55,9 @@ def dogrula(koord, yollar):
 # ---------- A* ----------
 def astar(graf, baslangic, hedef, h):
     """h(n) = n'den hedefe sezgisel. Hedef testi düğüm AÇILIRKEN yapılır.
-    Eşit f'de alfabetik sıra. Döner: (yol, km, açılma_sırası)."""
+    Eşit f'de düğüm adına göre sıralanır (Python karakter sırası; Türkçe harfler Z'den sonra gelir).
+    Tüm depo/adres çiftlerinde Türkçe alfabe sırasıyla aynı yol ve açılma sırası çıktığı denendi.
+    Döner: (yol, km, açılma_sırası)."""
     kuyruk = [(h(baslangic), baslangic)]
     g = {baslangic: 0.0}
     ebeveyn = {baslangic: None}
