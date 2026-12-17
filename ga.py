@@ -10,7 +10,7 @@ from bisect import bisect_right
 
 from astar import graf_kur, mesafe_matrisi, sifir_h
 
-# ===== PARAMETRELER (hepsi burada; soru-cevapta tek yerden değişir) =====
+# ===== PARAMETRELER (hepsi burada; tek yerden değiştirilir) =====
 POP = 50                # popülasyon
 GEN = 200               # nesil sayısı
 PC = 0.9                # çaprazlama olasılığı
@@ -82,7 +82,7 @@ def genetik_algoritma(M, depo, adresler, seed, pop=POP, gen=GEN, pc=PC, pm=PM):
     en_iyi_hist, ort_hist = [], []
     en_iyi, en_iyi_km = None, float("inf")
 
-    for _ in range(gen + 1):  # 0. nesil (rastgele) + 200 nesil
+    for _ in range(gen + 1):  # 0. nesil (rastgele) + gen nesil
         uzunluk = [tur_uzunlugu(p, depo, M) for p in populasyon]
         i_best = min(range(pop), key=lambda i: uzunluk[i])
         if uzunluk[i_best] < en_iyi_km:
