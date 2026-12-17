@@ -53,17 +53,26 @@ def dogrula(koord, yollar):
 
 
 # ---------- A* ----------
+TR_ALFABE = "abcçdefgğhıijklmnoöprsştuüvyz"
+
+
+def alfabetik_anahtar(ad):
+    """Türk alfabesine göre sıralama anahtarı (Python'un varsayılan sıralaması Ç, Ş, İ, ı'yı yanlış yere koyar).
+    Eşit f değerinde 'alfabetik sıra' bu anahtarla uygulanır. Alfabede olmayan karakterler (boşluk, rakam, q, w, x) sona gider."""
+    ad = ad.replace("İ", "i").replace("I", "ı").lower()
+    return [TR_ALFABE.index(c) if c in TR_ALFABE else len(TR_ALFABE) + ord(c) for c in ad]
+
+
+
 def astar(graf, baslangic, hedef, h):
     """h(n) = n'den hedefe sezgisel. Hedef testi düğüm AÇILIRKEN yapılır.
-    Eşit f'de düğüm adına göre sıralanır (Python karakter sırası; Türkçe harfler Z'den sonra gelir).
-    Tüm depo/adres çiftlerinde Türkçe alfabe sırasıyla aynı yol ve açılma sırası çıktığı denendi.
-    Döner: (yol, km, açılma_sırası)."""
-    kuyruk = [(h(baslangic), baslangic)]
+    Eşit f'de Türk alfabesine göre alfabetik sıra. Döner: (yol, km, açılma_sırası)."""
+    kuyruk = [(h(baslangic), alfabetik_anahtar(baslangic), baslangic)]
     g = {baslangic: 0.0}
     ebeveyn = {baslangic: None}
     kapali, sira = set(), []
     while kuyruk:
-        f, n = heapq.heappop(kuyruk)
+        _, _, n = heapq.heappop(kuyruk)
         if n in kapali:  # eski (daha kötü) kayıt
             continue
         kapali.add(n)
@@ -80,7 +89,7 @@ def astar(graf, baslangic, hedef, h):
                 g[komsu] = yeni
                 ebeveyn[komsu] = n
                 # f'yi yuvarla: kayan noktalı sahte farklar alfabetik eşitliği bozmasın
-                heapq.heappush(kuyruk, (round(yeni + h(komsu), 9), komsu))
+                heapq.heappush(kuyruk, (round(yeni + h(komsu), 9), alfabetik_anahtar(komsu), komsu))
     return None, float("inf"), sira
 
 
