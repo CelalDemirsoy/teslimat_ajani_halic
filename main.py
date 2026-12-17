@@ -60,64 +60,102 @@ def calistir_seti(M, pm):
     return [genetik_algoritma(M, DEPO, ADRESLER, OGRENCI_NO + i, pm=pm) for i in range(N_CALISTIRMA)]
 
 
-def grafikler(sonuc_pm, sonuc_0):
+# ---- Görsel stil (tek yerden değiştirilir) ----
+RENK = dict(ana="#0F5C4D", vurgu="#F59E0B", tur="#9D174D", yol="#0E7490", zemin="#FBFAF7", izgara="#D9E2DD",
+            ara="#94A3B8", yazi="#1F2933", kenar="#C9D6CF")
+
+
+def _vir(x, nd=2):
+    return f"{x:.{nd}f}".replace(".", ",")
+
+
+def _vir_kisa(x):
+    """12.80 -> '12,8'; 14.25 -> '14,25'; 14.0 -> '14' (eksen etiketleri yuvarlanıp yanıltmasın)."""
+    return f"{x:.2f}".rstrip("0").rstrip(".").replace(".", ",")
+
+
+def grafikler(sonuc_pm, sonuc_0, opt_km):
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
+    from matplotlib.ticker import FuncFormatter
+
+    def stil(ax, baslik):
+        ax.set_facecolor(RENK["zemin"])
+        ax.grid(color=RENK["izgara"], lw=.8); ax.set_axisbelow(True)
+        for sp in ("top", "right"):
+            ax.spines[sp].set_visible(False)
+        for sp in ("left", "bottom"):
+            ax.spines[sp].set_color(RENK["kenar"])
+        ax.set_xlabel("Nesil", color=RENK["yazi"]); ax.tick_params(colors=RENK["yazi"])
+        ax.set_title(baslik, color=RENK["ana"], fontsize=11, weight="bold", loc="left")
+        ax.yaxis.set_major_formatter(FuncFormatter(lambda v, _: _vir_kisa(v)))
+        ax.axhline(opt_km, color=RENK["tur"], ls="--", lw=1.2)
+        ax.text(GEN * 0.02, opt_km, f"optimum {_vir(opt_km, 1)} km (kaba kuvvet)", color=RENK["tur"], fontsize=8, va="top", ha="left")
+        ax.set_ylim(bottom=opt_km - 0.12)
 
     _, _, eb, ort = sonuc_pm[0]
-    plt.figure(figsize=(7, 4))
-    plt.plot(eb, label="En iyi"); plt.plot(ort, label="Ortalama")
-    plt.xlabel("Nesil"); plt.ylabel("Tur uzunluğu (km)")
-    plt.title(f"Seed {OGRENCI_NO}, pm={PM}: nesle göre tur uzunluğu")
-    plt.legend(); plt.grid(alpha=.3); plt.tight_layout(); plt.savefig("ga_grafik.png", dpi=160); plt.close()
+    fig, ax = plt.subplots(figsize=(7, 4)); fig.patch.set_facecolor("white")
+    ax.plot(ort, color=RENK["vurgu"], lw=1.4, label="Popülasyon ortalaması")
+    ax.plot(eb, color=RENK["ana"], lw=2.6, label="En iyi birey")
+    stil(ax, f"Seed {OGRENCI_NO}, pm = {_vir(PM, 1)}: nesle göre tur uzunluğu")
+    ax.set_ylabel("Tur uzunluğu (km)", color=RENK["yazi"]); ax.legend(frameon=False, loc="center right")
+    fig.tight_layout(); fig.savefig("ga_grafik.png", dpi=170); plt.close(fig)
 
-    plt.figure(figsize=(7, 4))
-    for sonuc, etiket in ((sonuc_pm, f"pm={PM}"), (sonuc_0, "pm=0")):
-        ortalama_egri = [statistics.mean(s[2][g] for s in sonuc) for g in range(GEN + 1)]
-        plt.plot(ortalama_egri, label=f"{etiket} (10 çalıştırma ort. en iyi)")
-    plt.xlabel("Nesil"); plt.ylabel("En iyi tur (km)"); plt.title("Mutasyonlu ve mutasyonsuz karşılaştırma")
-    plt.legend(); plt.grid(alpha=.3); plt.tight_layout(); plt.savefig("mutasyon_karsilastirma.png", dpi=160); plt.close()
+    fig, ax = plt.subplots(figsize=(7, 4)); fig.patch.set_facecolor("white")
+    for sonuc, etiket, renk in ((sonuc_pm, f"pm = {_vir(PM, 1)} (mutasyonlu)", RENK["ana"]), (sonuc_0, "pm = 0 (mutasyonsuz)", RENK["tur"])):
+        egri = [statistics.mean(s[2][g] for s in sonuc) for g in range(GEN + 1)]
+        ax.plot(egri, color=renk, lw=2.4, label=etiket)
+    stil(ax, f"{N_CALISTIRMA} çalıştırmanın ortalama en iyi turu")
+    ax.set_ylabel("En iyi tur (km)", color=RENK["yazi"]); ax.legend(frameon=False, loc="upper right")
+    fig.tight_layout(); fig.savefig("mutasyon_karsilastirma.png", dpi=170); plt.close(fig)
 
 
 def harita_png(koord, yollar, a_yol, tur_rota, sira):
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
+    from matplotlib.lines import Line2D
     k = cos(radians(41.0))
     xy = {n: (b * k, e) for n, (e, b) in koord.items()}
     xs = [p[0] for p in xy.values()]; ys = [p[1] for p in xy.values()]
     xorta = (min(xs) + max(xs)) / 2
     gen, yuk = max(xs) - min(xs), max(ys) - min(ys)
     fig, ax = plt.subplots(figsize=(7.2, 7.2 * (yuk + 0.006) / (gen + 0.012)))
+    fig.patch.set_facecolor(RENK["zemin"]); ax.set_facecolor(RENK["zemin"])
     for a, b, km in yollar:
         (x1, y1), (x2, y2) = xy[a], xy[b]
-        ax.plot([x1, x2], [y1, y2], color="#c4c4c4", lw=1.3, zorder=1)
-        ax.text((x1 + x2) / 2, (y1 + y2) / 2, f"{km:g}", fontsize=7, color="#666666", ha="center", va="center",
-                zorder=2, bbox=dict(boxstyle="round,pad=0.12", fc="white", ec="none", alpha=.9))
+        ax.plot([x1, x2], [y1, y2], color=RENK["kenar"], lw=1.6, zorder=1)
+        ax.text((x1 + x2) / 2, (y1 + y2) / 2, _vir(km, 2).rstrip("0").rstrip(","), fontsize=7, color="#5B6B64", ha="center", va="center",
+                zorder=4.5, bbox=dict(boxstyle="round,pad=0.12", fc=RENK["zemin"], ec="none", alpha=.97))
     for a, b in zip(a_yol, a_yol[1:]):
-        ax.plot(*zip(xy[a], xy[b]), color="#1f6feb", lw=6, alpha=.45, zorder=3, solid_capstyle="round")
+        ax.plot(*zip(xy[a], xy[b]), color=RENK["yol"], lw=7, alpha=.35, zorder=3, solid_capstyle="round")
     for a, b in zip(tur_rota, tur_rota[1:]):
         ax.annotate("", xy=xy[b], xytext=xy[a], zorder=4,
-                    arrowprops=dict(arrowstyle="->", color="#d62728", lw=1.8, shrinkA=9, shrinkB=9))
+                    arrowprops=dict(arrowstyle="-|>", color=RENK["tur"], lw=1.9, shrinkA=10, shrinkB=10, mutation_scale=11))
     for n, (x, y) in xy.items():
-        renk = "#2ca02c" if n == DEPO else ("#ff7f0e" if n in ADRESLER else "#9a9a9a")
-        ax.scatter(x, y, s=300, color=renk, zorder=5, edgecolor="k", linewidth=1)
+        renk = RENK["ana"] if n == DEPO else (RENK["vurgu"] if n in ADRESLER else RENK["ara"])
+        ax.scatter(x, y, s=330, color=renk, zorder=5, edgecolor="white", linewidth=1.8)
         if n == DEPO:
             ax.text(x, y, "D", fontsize=9, ha="center", va="center", color="white", weight="bold", zorder=6)
         elif n in sira:
-            ax.text(x, y, str(sira.index(n) + 1), fontsize=9, ha="center", va="center", color="white", weight="bold", zorder=6)
+            ax.text(x, y, str(sira.index(n) + 1), fontsize=9, ha="center", va="center", color=RENK["yazi"], weight="bold", zorder=6)
         yon = ETIKET_YONU.get(n, "sag" if x >= xorta else "sol")
-        kutu = dict(boxstyle="round,pad=0.15", fc="white", ec="none", alpha=.85)
+        kutu = dict(boxstyle="round,pad=0.15", fc=RENK["zemin"], ec="none", alpha=.9)
         if yon == "alt":
-            ax.text(x, y - 0.0011, n, fontsize=8.5, ha="center", va="top", zorder=6, bbox=kutu)
+            ax.text(x, y - 0.0011, n, fontsize=8.5, ha="center", va="top", zorder=6, bbox=kutu, color=RENK["yazi"])
         else:
-            ax.text(x + (0.0009 if yon == "sag" else -0.0009), y, n, fontsize=8.5,
+            ax.text(x + (0.0009 if yon == "sag" else -0.0009), y, n, fontsize=8.5, color=RENK["yazi"],
                     ha="left" if yon == "sag" else "right", va="center", zorder=6, bbox=kutu)
     ax.set_xlim(min(xs) - 0.0035, max(xs) + 0.0075); ax.set_ylim(min(ys) - 0.0020, max(ys) + 0.0020)
     ax.set_aspect("equal"); ax.axis("off")
-    ax.set_title(f"Mavi: A* yolu (depo→{a_yol[-1]})  |  Kırmızı: GA turu (D = depo, sayılar teslimat sırası)", fontsize=8.5)
-    fig.savefig("harita.png", dpi=200, bbox_inches="tight"); plt.close(fig)
+    ozel = [Line2D([0], [0], color=RENK["yol"], lw=6, alpha=.4, label=f"A* yolu (depo → {a_yol[-1]})"),
+            Line2D([0], [0], color=RENK["tur"], lw=2, marker=">", markersize=6, label="GA teslimat turu"),
+            Line2D([0], [0], marker="o", color="w", markerfacecolor=RENK["ana"], markersize=10, label="Depo (D)"),
+            Line2D([0], [0], marker="o", color="w", markerfacecolor=RENK["vurgu"], markersize=10, label="Teslimat adresi (sıra no)"),
+            Line2D([0], [0], marker="o", color="w", markerfacecolor=RENK["ara"], markersize=10, label="Ara düğüm")]
+    ax.legend(handles=ozel, loc="upper left", fontsize=8, frameon=True, facecolor="white", edgecolor=RENK["kenar"], framealpha=.95)
+    fig.savefig("harita.png", dpi=200, bbox_inches="tight", facecolor=fig.get_facecolor()); plt.close(fig)
 
 
 def harita_html(koord, yollar, a_yol, tur_rota, sira):
@@ -225,7 +263,7 @@ def main():
     tur_rota = tam_rota(graf, koord, sira)
     uzak = max(tablo, key=lambda t: t["km"])
     a_yol = uzak["yol"].split(" > ")
-    grafikler(sonuc_pm, sonuc_0)
+    grafikler(sonuc_pm, sonuc_0, opt_km)
     harita_png(koord, yollar, a_yol, tur_rota, sira)
     harita_html(koord, yollar, a_yol, tur_rota, sira)
 
@@ -242,4 +280,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-          
