@@ -1,0 +1,19 @@
+a,b,km
+Eminönü,Sirkeci,0.65
+Eminönü,Karaköy,0.8
+Eminönü,Kapalıçarşı,1.0
+Eminönü,Atatürk Köprüsü,1.0
+Sirkeci,Ayasofya,1.1
+Sirkeci,Çemberlitaş,1.2
+Ayasofya,Çemberlitaş,0.85
+Çemberlitaş,Kapalıçarşı,0.5
+Çemberlitaş,Beyazıt,0.7
+Kapalıçarşı,Beyazıt,0.4
+Kapalıçarşı,Süleymaniye,0.9
+Beyazıt,Süleymaniye,0.8
+Süleymaniye,Atatürk Köprüsü,1.4
+Atatürk Köprüsü,Şişhane,1.7
+Karaköy,Galata Kulesi,0.6
+Karaköy,Şişhane,0.9
+Galata Kulesi,Şişhane,0.4
+Şişhane,Taksim,1.8
