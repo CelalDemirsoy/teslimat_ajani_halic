@@ -1,8 +1,9 @@
 """Teslimat Ajanı - ANA DOSYA. Tek komutla her şeyi çalıştırır:  python main.py
 Gerekli dosyalar aynı klasörde: astar.py, ga.py, noktalar.csv, yollar.csv
 
-ÇIKTILAR: astar_tablosu.csv, deney_sonuclari.csv, mutasyon_tablosu.csv, ga_grafik.png,
-          mutasyon_karsilastirma.png, harita.png, harita.html (folium varsa), sonuclar.json
+ÇIKTILAR: astar_tablosu.csv, deney_sonuclari.csv, mutasyon_tablosu.csv, ek_deney_tablosu.csv,
+          ga_grafik.png, mutasyon_karsilastirma.png, harita.png, harita.html (folium varsa), sonuclar.json
+Hızlı mod (yalnızca 10 seed'lik GA, dosya yazmaz):  python main.py --hizli --pm 0.2
 """
 import argparse
 import csv
@@ -14,8 +15,8 @@ from math import cos, radians
 from astar import astar, csv_oku, dogrula, kus_ucusu_h, sifir_h, mesafe_matrisi
 from ga import genetik_algoritma, kaba_kuvvet, POP, GEN, PC, PM, N_CALISTIRMA
 
-# =====================  SENİN GİRECEKLERİN  =====================
-OGRENCI_NO = 2322120069             # <-- ÖĞRENCİ NUMARAN (seed = OGRENCI_NO + i, i = 0..9)
+# =========================  AYARLAR  =========================
+OGRENCI_NO = 2322120069             # öğrenci numarası (seed = OGRENCI_NO + i, i = 0..9)
 DEPO = "Eminönü"
 ADRESLER = ["Ayasofya", "Çemberlitaş", "Kapalıçarşı", "Beyazıt",
             "Süleymaniye", "Karaköy", "Galata Kulesi", "Taksim"]
@@ -27,7 +28,7 @@ ETIKET_YONU = {"Kapalıçarşı": "sag", "Galata Kulesi": "sag", "Beyazıt": "al
 
 
 def ilk_nesil_en_iyi(hist_best, en_iyi_km):
-    """En iyi değere ilk ulaşılan nesil."""
+    """Çalıştırmanın kendi en iyi değerine (takılanlar için 13,1 km gibi) ilk ulaşıldığı nesil."""
     return next(i for i, v in enumerate(hist_best) if v <= en_iyi_km + 1e-9)
 
 
@@ -138,7 +139,7 @@ def harita_html(koord, yollar, a_yol, tur_rota, sira):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Teslimat ajanı. Soru-cevap için: python main.py --hizli --pm 0.2")
+    ap = argparse.ArgumentParser(description="Teslimat ajanı. Hızlı deneme için: python main.py --hizli --pm 0.2")
     ap.add_argument("--hizli", action="store_true", help="yalnızca 10 seed'lik GA'yı verilen pm ile çalıştır (dosya yazmaz)")
     ap.add_argument("--pm", type=float, default=PM, help="hızlı moddaki mutasyon oranı")
     args = ap.parse_args()
@@ -147,7 +148,7 @@ def main():
     dogrula(koord, yollar)
     assert DEPO in koord and all(a in koord for a in ADRESLER), "DEPO/ADRESLER adları noktalar.csv ile uyuşmuyor"
 
-    if args.hizli:  # Soru-cevapta: parametreyi değiştir, 10 çalıştırmayı gör
+    if args.hizli:  # Hızlı mod: yalnızca 10 seed'lik GA, dosya yazmaz
         M = mesafe_matrisi(graf, [DEPO, *ADRESLER], lambda hedef: kus_ucusu_h(koord, hedef))
         opt_km, _ = kaba_kuvvet(M, DEPO, ADRESLER)
         sn = [genetik_algoritma(M, DEPO, ADRESLER, OGRENCI_NO + i, pm=args.pm) for i in range(N_CALISTIRMA)]
